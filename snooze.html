@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'unsafe-inline'"
+    />
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas></canvas><img id="shell" hidden src="shell.png" alt="" />
+    <script src="doll.js"></script>
+    <script src="landscape.js"></script>
+    <script src="flight.js"></script>
+    <script src="snooze.js"></script>
+  </body>
+</html>

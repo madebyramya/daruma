@@ -1,0 +1,253 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #33221f;
+  font:
+    14px -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  user-select: none;
+  overflow: hidden;
+}
+main {
+  background: #fffaef;
+  border-radius: 22px;
+  overflow: hidden;
+  height: 100vh;
+  position: relative;
+  box-shadow: inset 0 0 0 1px #4c231326;
+}
+header {
+  position: absolute;
+  z-index: 1;
+  top: 17px;
+  left: 20px;
+  right: 17px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  letter-spacing: 2.6px;
+  font-weight: 750;
+}
+header span {
+  flex: 1;
+  padding: 10px 0;
+  -webkit-app-region: drag;
+}
+#settings {
+  border: 1px solid #6f48313b;
+  background: #fff9e8bf;
+  color: #472d24;
+  font-weight: 550;
+  font-size: 13px;
+  padding: 7px 13px;
+  border-radius: 20px;
+}
+#settings:hover {
+  background: #fffaf0;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  -webkit-app-region: no-drag;
+}
+button:focus-visible {
+  outline: 2px solid #6f4831;
+  outline-offset: 4px;
+}
+#close {
+  flex-shrink: 0;
+  background: #fff9e898;
+  border-radius: 50%;
+  font: 23px/34px Arial;
+  width: 34px;
+}
+#close:hover {
+  background: #fffaf0;
+}
+canvas {
+  image-rendering: auto;
+  display: block;
+  width: 100%;
+}
+#scene {
+  pointer-events: none;
+}
+section {
+  padding: 24px 32px;
+  text-align: center;
+}
+h1 {
+  font:
+    normal 34px/40px Georgia,
+    serif;
+  letter-spacing: -1.3px;
+  margin: 0;
+}
+p {
+  margin: 6px 0 21px;
+  color: #786354;
+  line-height: 20px;
+}
+input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  background: #fffef8;
+  border-radius: 10px;
+  border: 1px solid #d5c6b3;
+  font:
+    16px -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  padding: 0 15px;
+  color: inherit;
+}
+input::placeholder {
+  color: #99897c;
+}
+input:focus {
+  border-color: #ad7454;
+  outline: 3px solid #c78d5a21;
+}
+.label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 21px 0 13px;
+}
+#name {
+  color: #836957;
+  font-weight: 400;
+}
+#palette {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 5px;
+}
+#palette button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color);
+  box-shadow: inset 0 -3px #370c1524;
+  transition: transform 0.15s;
+}
+#palette button:hover {
+  transform: translateY(-2px);
+}
+#palette button[aria-pressed='true'] {
+  outline: 2px solid #3b2522;
+  outline-offset: 3px;
+}
+#palette button[aria-pressed='true']:after {
+  content: '✓';
+  font-weight: bold;
+  font-size: 18px;
+  color: white;
+  text-shadow: 0 1px 3px #65362780;
+}
+.primary {
+  margin-top: 27px;
+  border-radius: 11px;
+  background: #35241f;
+  color: #fffaf0;
+  width: 100%;
+  font-size: 15px;
+  height: 48px;
+  font-weight: 600;
+}
+.primary span {
+  margin-left: 7px;
+  font-size: 18px;
+}
+.primary:hover:enabled {
+  background: #583529;
+}
+.primary:disabled {
+  background: #e8dfd1;
+  color: #86776a;
+  cursor: default;
+}
+#goal {
+  font:
+    22px/25px Georgia,
+    serif;
+  overflow-wrap: anywhere;
+  max-height: 100px;
+  overflow: auto;
+  user-select: text;
+}
+small {
+  display: block;
+  color: #a52e1a;
+  margin-top: 5px;
+}
+#companion,
+.widget main {
+  display: none;
+}
+.widget #companion {
+  display: block;
+  padding: 7.15vw;
+  width: 100vw;
+  cursor: grab;
+  filter: drop-shadow(0 3px 2px #260b0c40);
+  touch-action: none;
+}
+.widget #companion:active {
+  cursor: grabbing;
+}
+.widget canvas {
+  transform-origin: 50% 80%;
+}
+
+#save {
+  color: #8e3524;
+  font-weight: 600;
+  padding: 12px;
+}
+#save:hover {
+  text-decoration: underline;
+}
+#details .primary {
+  margin-top: 16px;
+}
+#details #goal {
+  max-height: 96px;
+}
+section:has(#details:not([hidden])) {
+  padding-top: 20px;
+}
+#details #goal {
+  margin: 8px auto 0;
+  max-height: 80px;
+}
+#details .primary {
+  margin-top: 14px;
+}
+section:has(#details:not([hidden])) p {
+  margin: 5px 0;
+}
+#details:has(#save[hidden]) #goal {
+  margin-top: 14px;
+}
+#details #goal {
+  display: grid;
+  align-content: safe center;
+  min-height: 74px;
+}
+#details:has(#save[hidden]) #goal {
+  min-height: 106px;
+  max-height: 106px;
+}

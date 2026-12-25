@@ -1,0 +1,38 @@
+name: Build desktop downloads
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, target: darwin, arch: arm64, asset: Daruma-Mac-Apple-Silicon.zip }
+          - { os: macos-latest, target: darwin, arch: x64, asset: Daruma-Mac-Intel.zip }
+          - { os: windows-latest, target: win32, arch: x64, asset: Daruma-Windows-x64.zip }
+          - { os: ubuntu-latest, target: linux, arch: x64, asset: Daruma-Linux-x64.tar.gz }
+    runs-on: ${{ matrix.os }}
+    env:
+      FOLDER: Daruma-${{ matrix.target }}-${{ matrix.arch }}
+      ASSET: ${{ matrix.asset }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build -- ${{ matrix.target }} ${{ matrix.arch }}
+      - if: runner.os == 'macOS'
+        run: ditto -c -k --norsrc --noextattr --keepParent "dist/$FOLDER" "$ASSET"
+      - if: runner.os == 'Linux'
+        run: tar --owner=0 --group=0 --numeric-owner -czf "$ASSET" -C dist "$FOLDER"
+      - if: runner.os == 'Windows'
+        run: Compress-Archive -Path "dist/$env:FOLDER" -DestinationPath $env:ASSET
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}
+          if-no-files-found: error

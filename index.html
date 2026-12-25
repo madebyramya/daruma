@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'"
+    />
+    <title>Daruma</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <span>DARUMA</span>
+        <button id="settings" aria-haspopup="menu" hidden>Settings</button>
+        <button id="close" aria-label="Close">×</button>
+      </header>
+      <canvas id="scene" width="856" height="512"></canvas>
+      <section>
+        <h1>Set an intention</h1>
+        <p id="hint">Give your Daruma a goal to paint its first eye.</p>
+        <form>
+          <input
+            maxlength="100"
+            placeholder="Finish my portfolio"
+            aria-label="Your goal"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <div class="label">Choose a color <span id="name"></span></div>
+          <div id="palette" role="group" aria-label="Daruma color"></div>
+          <button class="primary" disabled>Place on desktop <span>→</span></button>
+        </form>
+        <div id="details" hidden>
+          <div id="goal"></div>
+          <button id="action" class="primary"></button>
+          <button id="save" hidden>Save keepsake</button>
+        </div>
+        <small role="alert"></small>
+      </section>
+    </main>
+    <button id="companion" aria-label="View goal">
+      <canvas width="192" height="192"></canvas>
+    </button>
+    <img hidden id="shell" src="shell.png" alt="" />
+    <img hidden id="lake" src="lake.png" alt="" />
+    <script src="doll.js"></script>
+    <script src="landscape.js"></script>
+    <script src="ritual.js"></script>
+    <script src="ui.js"></script>
+  </body>
+</html>
