@@ -12,13 +12,15 @@ Inspired by Japanese Daruma dolls, the app paints one eye when you set your inte
 
 ## Downloads
 
-[Mac with Apple silicon](https://github.com/madebyramya/daruma/releases/latest/download/Daruma-Mac-Apple-Silicon.zip) · [Intel Mac](https://github.com/madebyramya/daruma/releases/latest/download/Daruma-Mac-Intel.zip) · [Windows x64](https://github.com/madebyramya/daruma/releases/latest/download/Daruma-Windows-x64.zip) · [Linux x64](https://github.com/madebyramya/daruma/releases/latest/download/Daruma-Linux-x64.tar.gz)
+[Mac with Apple silicon](https://github.com/madebyramya/daruma/releases/latest/download/Daruma-Mac-Apple-Silicon.dmg) · [Intel Mac](https://github.com/madebyramya/daruma/releases/latest/download/Daruma-Mac-Intel.dmg) · [Windows x64](https://github.com/madebyramya/daruma/releases/latest/download/Daruma-Windows-x64.zip) · [Linux x64](https://github.com/madebyramya/daruma/releases/latest/download/Daruma-Linux-x64.tar.gz)
 
 **Windows and Linux are early builds.** On Windows, extract the full archive and open Daruma.exe. The executable is unsigned. On Linux, extract the archive and run `./Daruma` inside the folder. X11 is recommended for window positioning.
 
 ### Mac
 
-Unzip the download, move Daruma.app to Applications and open it. Each Mac build is locally signed and has not been notarized by Apple. macOS may block the first launch. If you trust the download, look for **Open Anyway** under **System Settings → Privacy & Security** after trying to open it.
+Both Mac disk images are signed with Developer ID and notarized by Apple. In **Apple menu → About This Mac**, choose the Apple silicon download if you see an Apple M-series chip, or the Intel download if you see an Intel processor.
+
+Quit any running copy of Daruma from the menu bar. Open the DMG, drag Daruma into Applications, then launch it from Applications. Your existing goals will carry over.
 
 ## Using Daruma
 
