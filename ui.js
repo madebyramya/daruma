@@ -17,6 +17,8 @@ let color = 'Vermilion',
   motion = 0,
   busy = false
 function render(t = 0) {
+  // The hidden desktop window must never paint the setup form's default red.
+  if (widget && !current) return
   if (!$('#shell').naturalWidth || !$('#lake').naturalWidth) return
   ctx.resetTransform()
   ctx.clearRect(0, 0, canvas.width, canvas.height)

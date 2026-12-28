@@ -50,7 +50,18 @@ module.exports = async ({
     assert.fail('Timed out waiting for ' + fn.toString())
   }
 
+  const widget = (code) => doll.webContents.executeJavaScript(code)
   await capture(panel, 'blank')
+  assert(await widget('!current && shells.size === 0'))
+  await widget(`
+    window.paintedColors = new Set()
+    const originalDraw = drawDoll
+    drawDoll = (...args) => {
+      paintedColors.add(args[1])
+      return originalDraw(...args)
+    }
+    true
+  `)
   assert.equal(await run("document.querySelector('.primary').disabled"), true)
   for (const value of ['Build', 'Build V1', 'Build V1 of my portfolio']) {
     await run(
@@ -75,11 +86,15 @@ module.exports = async ({
   )
   fs.writeFileSync(app.getPath('userData') + '/icon.png', Buffer.from(icon.split(',')[1], 'base64'))
   await run(
-    "document.querySelector('[title=Jade]').click();const field=document.querySelector('input');field.value='';field.dispatchEvent(new Event('input'));field.value='Finish my portfolio';field.dispatchEvent(new Event('input'));document.querySelector('.primary').click()",
+    "document.querySelector('[title=Indigo]').click();const field=document.querySelector('input');field.value='';field.dispatchEvent(new Event('input'));field.value='Finish my portfolio';field.dispatchEvent(new Event('input'));document.querySelector('.primary').click()",
   )
-  await wait(1600)
+  const placedAt = Date.now()
+  await until(() => doll.isVisible())
+  console.log('Place including brush (ms):', Date.now() - placedAt)
+  await wait(300)
   assert(doll.isVisible() && doll.isAlwaysOnTop())
-  assert.equal(JSON.parse(fs.readFileSync(file)).color, 'Jade')
+  assert.equal(JSON.parse(fs.readFileSync(file)).color, 'Indigo')
+  assert.deepEqual(await widget('[...paintedColors]'), ['Indigo'])
   await capture(doll, 'doll')
   const initial = restore()
   assert.equal(initial.goal, 'Finish my portfolio')
@@ -100,14 +115,12 @@ module.exports = async ({
   assert.equal(doll.getSize()[0], 148)
   assert.equal(restore().size, 148)
   const beforeSleep = doll.getPosition()
+  const flights = ['darwin', 'win32'].includes(process.platform) && !(await run('reduced.matches'))
+  const windows = () => require('electron').BrowserWindow.getAllWindows().length
+  const baseline = windows()
   await sleep(0.04)
-  if (
-    process.platform === 'darwin' &&
-    !(await run('reduced.matches')) &&
-    require('electron').screen.getPrimaryDisplay().workArea.y > 0
-  ) {
-    console.log('Snooze flight visible:', !!flying())
-  }
+  await until(() => !doll.isVisible())
+  if (flights) assert(flying(), 'Snooze must fly toward the tray')
   assert(!doll.isVisible())
   await until(() => doll.isVisible())
   assert(!flying())
@@ -116,7 +129,7 @@ module.exports = async ({
   updateMenu()
     .items.find((item) => item.label.startsWith('Wake now'))
     .click()
-  assert(doll.isVisible() && !flying())
+  await until(() => doll.isVisible() && !flying())
   assert.equal(restore().seed, initial.seed)
   function createFromMenu() {
     const m = updateMenu()
@@ -126,6 +139,13 @@ module.exports = async ({
   openPanel()
   await wait(300)
   await capture(panel, 'active')
+  assert(await run(`(() => {
+    const button = document.querySelector('#settings').getBoundingClientRect()
+    const label = document.querySelector('#settings span').getBoundingClientRect()
+    const close = document.querySelector('#close').getBoundingClientRect()
+    return Math.abs(button.top + button.bottom - label.top - label.bottom) < 1 &&
+      Math.abs(button.top + button.bottom - close.top - close.bottom) < 1
+  })()`))
   await press(panel, 'settings')
   await until(settingsOpened)
   await wait(350)
@@ -149,6 +169,12 @@ module.exports = async ({
   )
   await wait(1600)
   assert.equal(companions.size, 2)
+  trayMenu().items.find(i => i.label === 'Hide all').click()
+  await until(() => !doll.isVisible() && !other.doll.isVisible() && !flying() && !other.flying())
+  assert(!tracking())
+  trayMenu().items.find(i => i.label === 'Show all').click()
+  await until(() => doll.isVisible() && other.doll.isVisible() && !flying() && !other.flying())
+  assert(tracking())
   assert.equal(other.restore().goal, 'Sketch a mountain')
   assert.notDeepEqual(other.doll.getPosition(), doll.getPosition())
   other.openPanel()
@@ -164,7 +190,6 @@ module.exports = async ({
   assert.equal(companions.size, 1)
   assert(!fs.existsSync(other.file))
   assert.equal(restore().seed, initial.seed)
-  const widget = (code) => doll.webContents.executeJavaScript(code)
   doll.focus()
   await wait(120)
   for (const type of ['pointercancel', 'lostpointercapture']) {
@@ -213,8 +238,23 @@ module.exports = async ({
   updateMenu()
     .items.find((item) => item.label === 'Hide Daruma')
     .click()
-  assert(!panel.isVisible() && !doll.isVisible())
-  showDoll()
+  await until(() => !doll.isVisible())
+  assert(!panel.isVisible())
+  if (flights) assert(flying(), 'Hide must fly toward the tray')
+  await until(() => !flying())
+  assert(!tracking() && windows() === baseline)
+  const show = () => trayMenu().items.find(i => i.label === 'Show Daruma').click()
+  show()
+  if (flights) await until(flying)
+  await until(() => doll.isVisible() && !flying())
+  assert(tracking() && windows() === baseline)
+  assert.deepEqual(doll.getPosition(), beforeSleep)
+  assert.equal(restore().color, 'Indigo')
+  entry.hide()
+  show()
+  await wait(1000)
+  assert(doll.isVisible() && !flying() && windows() === baseline)
+  console.log('Indigo, Hide, Show, rapid reversal and temporary window cleanup passed')
   openPanel()
   await wait(300)
   await run("document.querySelector('#action').click()")
@@ -265,9 +305,15 @@ module.exports = async ({
       const field = document.querySelector('input')
       field.value = 'My next goal'
       field.dispatchEvent(new Event('input'))
-      document.querySelector('.primary').click()
+      document.querySelector('[title=Indigo]').click()
     `)
+    await wait(2350)
+    const readyAt = Date.now()
+    await next.panel.webContents.executeJavaScript("document.querySelector('.primary').click()")
     await until(() => next.doll.isVisible())
+    await next.doll.webContents.executeJavaScript(`new Promise(resolve =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve(current.color))))`).then(color => assert.equal(color, 'Indigo'))
+    console.log('Place after brush, through two display frames (ms):', Date.now() - readyAt)
     assert.equal(next.state.goal, 'My next goal')
     assert(tracking())
     assert(trayMenu().items.some(i => i.label === 'Create another Daruma'))

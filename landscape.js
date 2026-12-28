@@ -9,13 +9,14 @@ function shellFor(name) {
   g.drawImage(source, 0, 0, 512, 512)
   if (name !== 'Vermilion') {
     const image = g.getImageData(0, 0, 512, 512),
-      d = image.data
+      d = image.data,
+      tint = lacquer(name)
     for (let i = 0; i < d.length; i += 4) {
       const x = (i / 4) % 512,
         y = Math.floor(i / 2048)
       if (y > 206 && y < 269 && Math.abs(x - 256) < 48) continue
       if (!d[i + 3] || d[i] - d[i + 1] < 16 || d[i + 1] - d[i + 2] >= 65) continue
-      d.set(pigment(d[i], d[i + 1], d[i + 2], name), i)
+      tint(d, i)
     }
     g.putImageData(image, 0, 0)
   }

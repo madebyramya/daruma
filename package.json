@@ -1,7 +1,7 @@
 {
   "name": "daruma",
   "productName": "Daruma",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "private": true,
   "description": "Small desktop companions for your goals",
   "main": "main.cjs",

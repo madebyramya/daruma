@@ -33,7 +33,7 @@ header {
   letter-spacing: 2.6px;
   font-weight: 750;
 }
-header span {
+header > span {
   flex: 1;
   padding: 10px 0;
   -webkit-app-region: drag;
@@ -44,8 +44,21 @@ header span {
   color: #472d24;
   font-weight: 550;
   font-size: 13px;
-  padding: 7px 13px;
+  height: 32px;
+  padding: 0 13px;
+  line-height: 1;
+  appearance: none;
   border-radius: 20px;
+}
+#settings:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#settings span {
+  /* Center the capitals and leave optical space for the descender in “g”. */
+  text-box: trim-both cap alphabetic;
+  padding-bottom: 2px;
 }
 #settings:hover {
   background: #fffaf0;

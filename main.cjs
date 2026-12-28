@@ -131,8 +131,9 @@ function globalItems() {
 function refresh() {
   if (!tray || quitting) return
   const active = [...companions].filter((c) => c.state)
-  if (active.length && !gazeTimer) gazeTimer = setInterval(trackCursor, 50).unref()
-  if (!active.length && gazeTimer) {
+  const visible = active.some(c => c.doll && !c.doll.isDestroyed() && c.doll.isVisible())
+  if (visible && !gazeTimer) gazeTimer = setInterval(trackCursor, 50).unref()
+  if (!visible && gazeTimer) {
     clearInterval(gazeTimer)
     gazeTimer = null
   }
@@ -194,10 +195,10 @@ async function createCompanion(file) {
       if (state && !ceremony && panel?.isVisible()) panel.hide()
     },
     show: () => {
-      if (!ceremony) showDoll()
+      if (state && !ceremony) showDoll(true)
     },
     hide: () => {
-      if (!ceremony) hideDaruma()
+      if (state && !ceremony) hideDaruma()
     },
     items,
     glance,
@@ -254,8 +255,9 @@ async function createCompanion(file) {
     storePosition()
     updateMenu()
   }
-  let flight, flightTimeout
+  let flight, flightTimeout, flightId = 0, hidden = false
   function stopFlight() {
+    flightId++
     clearTimeout(flightTimeout)
     if (flight && !flight.isDestroyed()) {
       handlers.delete(flight.webContents)
@@ -269,32 +271,47 @@ async function createCompanion(file) {
     wakeAt = null
   }
   function hideDaruma() {
-    cancelSleep()
-    drag = null
-    panel.hide()
-    doll.hide()
-    updateMenu()
+    return sleep(null)
   }
   async function sleep(minutes) {
     cancelSleep()
-    const token = (wakeAt = new Date(Date.now() + minutes * 60000))
-    wakeTimer = setTimeout(showDoll, minutes * 60000)
+    hidden = true
+    if (minutes !== null) {
+      wakeAt = new Date(Date.now() + minutes * 60000)
+      wakeTimer = setTimeout(() => showDoll(true), minutes * 60000)
+    }
     drag = null
     hideLabel(doll)
     panel.hide()
-    updateMenu()
-    if (!doll.isVisible()) return
+    refresh()
+    if (doll.isVisible()) await fly(false)
+  }
+  async function fly(returning) {
+    const id = flightId
+    const currentFlight = () => id === flightId && !quitting && !doll.isDestroyed()
+    function land() {
+      if (!currentFlight()) return
+      if (returning) doll.showInactive()
+      else doll.hide()
+      stopFlight()
+      refresh()
+    }
     try {
-      if (
-        !tray.getBounds ||
-        (await doll.webContents.executeJavaScript(
-          "matchMedia('(prefers-reduced-motion: reduce)').matches",
-        ))
-      )
-        return
-      if (token !== wakeAt || quitting) return
-      const target = tray.getBounds()
-      if (!target.width || !target.height) return
+      if (!keepTray || await doll.webContents.executeJavaScript(
+        "matchMedia('(prefers-reduced-motion: reduce)').matches",
+      )) return land()
+      if (!currentFlight()) return
+      let target = tray.getBounds()
+      // A Windows icon in the overflow area can have an empty rectangle.
+      if (!target.width || !target.height) {
+        const { bounds, workArea } = screen.getPrimaryDisplay()
+        const top = workArea.y > bounds.y
+        target = {
+          x: bounds.x + bounds.width - 100,
+          y: mac || top ? bounds.y : bounds.y + bounds.height - 1,
+          width: 1, height: 1,
+        }
+      }
       const box = doll.getBounds()
       const display = screen.getDisplayMatching(box)
       const area = display.workArea
@@ -328,31 +345,26 @@ async function createCompanion(file) {
         skipTransformProcessType: true,
       })
       win.setPosition(ox0, oy0)
-      handlers.set(win.webContents, (_, a) => {
-        if (a === 'landed')
-          setImmediate(() => {
-            if (flight === win) stopFlight()
-          })
-      })
-      flightTimeout = setTimeout(() => {
-        if (flight === win) {
-          stopFlight()
-          if (!quitting && !doll.isDestroyed()) doll.hide()
+      handlers.set(win.webContents, (_, action) => {
+        if (!currentFlight()) return
+        if (action === 'ready') {
+          win.showInactive()
+          if (!returning) doll.hide()
+          refresh()
         }
-      }, 2200)
+        if (action === 'landed') setImmediate(land)
+      })
+      flightTimeout = setTimeout(land, 2500)
       await win.loadFile('snooze.html')
-      if (flight !== win || quitting || win.isDestroyed()) return
+      if (!currentFlight() || win.isDestroyed()) return
       const [ox, oy] = win.getPosition()
       win.webContents.send('state', {
-        state,
+        state, returning,
         start: { x: x - ox, y: y - oy, size: size * 0.857 },
         end: { x: tx - ox, y: ty - oy },
       })
-      win.showInactive()
-    } catch (error) {
-      if (token === wakeAt && !quitting) stopFlight()
-    } finally {
-      if (token === wakeAt && !quitting && !doll.isDestroyed()) doll.hide()
+    } catch {
+      land()
     }
   }
   function glance(p) {
@@ -378,12 +390,12 @@ async function createCompanion(file) {
             ? 'Wake now (snoozed until ' +
               wakeAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) +
               ')'
-            : doll.isVisible()
+            : !hidden
               ? 'Hide Daruma'
               : 'Show Daruma',
           click: () => {
-            if (!wakeAt && doll.isVisible()) hideDaruma()
-            else showDoll()
+            if (!hidden) hideDaruma()
+            else showDoll(true)
           },
         },
         {
@@ -444,14 +456,17 @@ async function createCompanion(file) {
     panel.moveTop()
     panel.focus()
   }
-  function showDoll() {
+  function showDoll(animateReturn = false) {
     if (quitting || !state || doll.isDestroyed() || panel.isDestroyed()) return
+    const returning = animateReturn && hidden && !doll.isVisible()
     cancelSleep()
+    hidden = false
     panel.hide()
     doll.webContents.send('state', state)
     place(state.position)
     lastLook = null
-    doll.showInactive()
+    if (returning) fly(true)
+    else doll.showInactive()
     updateMenu()
   }
   function dismiss() {

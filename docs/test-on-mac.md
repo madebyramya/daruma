@@ -8,3 +8,7 @@ Quit the previous copy using **Quit Daruma** in the menu bar, then open Daruma.a
 4. **Open Settings.** Click the doll, then choose **Settings** for size, sleep, hiding, adding another doll and other desktop actions. The same controls remain available by right-click. Click **×** or press Escape to return to the desktop. Quit and reopen to check position and size.
 5. **Complete a sample goal.** Choose **I reached my goal**. The second eye paints automatically. Select **Save keepsake** for a PNG. You can close the window and return later.
 6. **Optional permanent removal.** **Burn Daruma** starts the desktop farewell immediately and deletes that goal without another confirmation. Other dolls remain. After the last doll burns, use **Create a Daruma** in the menu bar. Check that the form is empty. Cancel it and confirm the icon stays until you choose **Quit Daruma**.
+
+## Color and visibility checks
+
+Choose Indigo and place the doll both before and after the brush finishes. The first visible frame should be blue. Try **Hide Daruma** and **Show Daruma** in the menu bar. The doll should fly to the icon, stay hidden until requested and return to its original position. Repeat with a second goal using **Hide all** and **Show all**. With Reduce Motion on, the visibility changes should be immediate.
