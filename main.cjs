@@ -4,6 +4,7 @@ const fs = require('node:fs')
 const { valid, change, fit, sizes, availableSpot } = require('./state.cjs')
 const mac = process.platform === 'darwin',
   check = process.argv.includes('--check-daruma')
+const keepTray = mac || process.platform === 'win32'
 const { randomUUID } = require('node:crypto')
 if (check)
   app.setPath('userData', fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'daruma-')))
@@ -69,26 +70,72 @@ async function prepareLabel() {
   })
   await label.loadFile('label.html')
 }
+let privacyWindow
+async function showPrivacy() {
+  if (privacyWindow && !privacyWindow.isDestroyed()) {
+    privacyWindow.show()
+    return
+  }
+  const win = privacyWindow = new BrowserWindow({
+    width: 640, height: 660, show: false, autoHideMenuBar: true,
+    backgroundColor: '#fffaef',
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+  })
+  win.webContents.on('will-navigate', event => event.preventDefault())
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (['https://www.apple.com/legal/privacy/', 'https://privacy.microsoft.com/privacystatement',
+      'https://github.com/madebyramya/daruma/issues'].includes(url))
+      require('electron').shell.openExternal(url).catch(() => dialog.showErrorBox('Could not open link', url))
+    return { action: 'deny' }
+  })
+  try {
+    await win.loadFile('privacy.html')
+    if (!win.isDestroyed()) win.show()
+  } catch (error) {
+    if (!win.isDestroyed()) win.destroy()
+    throw error
+  }
+}
 function globalItems() {
-  const items = [{ label: 'Create another Daruma', click: () => setImmediate(() => newDoll()) }]
-  if ([...companions].filter((c) => c.state).length > 1)
+  const count = [...companions].filter((c) => c.state).length
+  const items = [{
+    label: count ? 'Create another Daruma' : 'Create a Daruma',
+    click: () => setImmediate(() => newDoll()),
+  }]
+  if (count > 1)
     items.push(
       { label: 'Hide all', click: () => companions.forEach((c) => c.hide()) },
       { label: 'Show all', click: () => companions.forEach((c) => c.show()) },
     )
-  if (app.isPackaged && (mac || process.platform === 'win32'))
+  // Store packages use the startup task declared in AppxManifest.xml.
+  if (process.windowsStore)
+    items.push({
+      label: 'Windows startup settings…',
+      click: () => require('electron').shell.openExternal('ms-settings:startupapps').catch(() =>
+        dialog.showErrorBox('Open Windows Settings', 'Go to Apps → Startup to change when Daruma opens.')),
+    })
+  else if (app.isPackaged && (mac || process.platform === 'win32'))
     items.push({
       label: 'Open at login',
       type: 'checkbox',
       checked: app.getLoginItemSettings().openAtLogin,
       click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked }),
     })
-  items.push({ type: 'separator' }, { label: 'Quit Daruma', click: () => app.quit() })
+  items.push(
+    { type: 'separator' },
+    { label: 'Privacy Policy…', click: () => showPrivacy().catch(e => dialog.showErrorBox('Could not open policy', e.message)) },
+    { label: 'Quit Daruma', click: () => app.quit() },
+  )
   return items
 }
 function refresh() {
   if (!tray || quitting) return
   const active = [...companions].filter((c) => c.state)
+  if (active.length && !gazeTimer) gazeTimer = setInterval(trackCursor, 50).unref()
+  if (!active.length && gazeTimer) {
+    clearInterval(gazeTimer)
+    gazeTimer = null
+  }
   const items =
     active.length === 1
       ? active[0].items()
@@ -96,7 +143,9 @@ function refresh() {
           label: i + 1 + ' · ' + c.state.goal.replaceAll('&', '&&'),
           submenu: c.items(),
         }))
-  tray.setContextMenu(Menu.buildFromTemplate([...items, ...globalItems()]))
+  const menu = Menu.buildFromTemplate([...items, ...globalItems()])
+  tray.setContextMenu(menu)
+  return menu
 }
 function newDoll() {
   if (draft) {
@@ -457,7 +506,7 @@ async function createCompanion(file) {
         w.destroy()
       }
     refresh()
-    if (!companions.size && !starting) app.quit()
+    if (!keepTray && !companions.size && !starting) app.quit()
   }
   async function beginRitual() {
     if (!state?.done) throw Error('Incomplete goal')
@@ -572,7 +621,8 @@ async function createCompanion(file) {
         options.once('menu-will-show', () => {
           settingsOpened =
             options.items.some((item) => item.label === 'Size') &&
-            options.items.some((item) => item.label === 'Create another Daruma')
+            options.items.some((item) => item.label === 'Create another Daruma') &&
+            options.items.some((item) => item.label === 'Privacy Policy…')
           setTimeout(() => options.closePopup(panel), 150)
         })
       options.popup({ window: panel, x: 260, y: 54 })
@@ -634,12 +684,24 @@ async function createCompanion(file) {
     entry,
     companions,
     newDoll,
+    trayMenu: refresh,
+    tracking: () => !!gazeTimer,
   }
 }
 function activate() {
-  if (starting) return
+  if (starting || quitting) return
   const c = draft || [...companions].find((c) => c.state)
   if (c) c.open()
+  else newDoll()
+}
+function trackCursor() {
+  if (quitting) return
+  const visible = [...companions].filter(
+    (c) => c.state && c.doll && !c.doll.isDestroyed() && c.doll.isVisible(),
+  )
+  if (!visible.length) return
+  const cursor = screen.getCursorScreenPoint()
+  for (const c of visible) c.glance(cursor)
 }
 async function ready() {
   app.dock?.hide()
@@ -666,16 +728,12 @@ async function ready() {
   starting = false
   for (const name of ['display-removed', 'display-metrics-changed'])
     screen.on(name, () => companions.forEach((c) => c.adjust()))
-  gazeTimer = setInterval(() => {
-    if (quitting) return
-    const visible = [...companions].filter(
-      (c) => c.state && c.doll && !c.doll.isDestroyed() && c.doll.isVisible(),
-    )
-    if (!visible.length) return
-    const cursor = screen.getCursorScreenPoint()
-    for (const c of visible) c.glance(cursor)
-  }, 50).unref()
-  if (check) await require('./tests/smoke.cjs')(first)
+  if (check) {
+    await showPrivacy()
+    if (privacyWindow.getTitle() !== 'Daruma desktop privacy policy') throw Error('Privacy policy failed to load')
+    privacyWindow.destroy()
+    await require('./tests/smoke.cjs')(first)
+  }
 }
 // app.exit() skips before-quit, including when a desktop check fails.
 function stopTracking() {

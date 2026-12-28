@@ -27,7 +27,7 @@ Quit any running copy of Daruma from the menu bar. Open the DMG, drag Daruma int
 1. Type your goal and pause for a second to see the first eye painted. Pick a color and select **Place on desktop**. If you submit first, Daruma paints the eye before placing the doll.
 2. Drag the doll to move it. Hover to see the goal. Click to view your intention or open **Settings**. Click **×** or press Escape to close the panel. Closing an unfinished setup discards the draft.
 3. Choose **I reached my goal**. The brush paints the second eye automatically. Choose **Save keepsake** for a PNG with your goal and completion date.
-4. **Burn Daruma** immediately clears the selected goal and plays its farewell where the doll sits. There is no second confirmation. Fragments glow as they land, cool into ash and drift away. Other dolls stay on screen. Daruma exits when the last doll is gone.
+4. **Burn Daruma** immediately clears the selected goal and plays its farewell where the doll sits. There is no second confirmation. Fragments glow as they land, cool into ash and drift away. Other dolls stay on screen. On Mac and Windows, the icon stays in the menu bar or system tray after the last doll is gone. Choose **Create a Daruma** to start again or **Quit Daruma** to exit.
 
 [Mac test walkthrough](docs/test-on-mac.md)
 

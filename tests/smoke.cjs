@@ -18,6 +18,8 @@ module.exports = async ({
   entry,
   companions,
   newDoll,
+  trayMenu,
+  tracking,
 }) => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms))
   const run = (code) => panel.webContents.executeJavaScript(code)
@@ -245,5 +247,31 @@ module.exports = async ({
   await press(panel, 'action')
   await until(() => entry.overlay?.isVisible() && !fs.existsSync(file))
   assert(!fs.existsSync(file + '.tmp'))
-  console.log('Desktop checks passed')
+  if (process.platform === 'darwin' || process.platform === 'win32') {
+    for (let i = 0; i < 150 && companions.size; i++) await wait(100)
+    assert.equal(companions.size, 0)
+    assert(!tracking())
+    const idle = trayMenu()
+    assert(!idle.items.some(i => i.label === 'View goal'))
+    idle.items.find(i => i.label === 'Create a Daruma').click()
+    await until(() => [...companions][0]?.panel?.isVisible())
+    const blank = [...companions][0]
+    await press(blank.panel, 'close')
+    assert(!companions.size && !fs.existsSync(file))
+    app.emit('second-instance')
+    await until(() => [...companions][0]?.panel?.isVisible())
+    const next = [...companions][0]
+    await next.panel.webContents.executeJavaScript(`
+      const field = document.querySelector('input')
+      field.value = 'My next goal'
+      field.dispatchEvent(new Event('input'))
+      document.querySelector('.primary').click()
+    `)
+    await until(() => next.doll.isVisible())
+    assert.equal(next.state.goal, 'My next goal')
+    assert(tracking())
+    assert(trayMenu().items.some(i => i.label === 'Create another Daruma'))
+    console.log('Desktop checks passed')
+    trayMenu().items.find(i => i.label === 'Quit Daruma').click()
+  } else console.log('Desktop checks passed')
 }
